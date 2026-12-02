@@ -39,6 +39,7 @@ class SmappeeEvCard extends HTMLElement {
     if (!deviceId || !this._hass) return {};
     const allEntities = Object.values(this._hass.entities || {});
     const allDevices  = this._hass.devices || {};
+    const parentId = allDevices[deviceId]?.via_device_id;
     const siteDeviceId = (() => {
       let id = deviceId;
       while (allDevices[id]?.via_device_id) id = allDevices[id].via_device_id;
@@ -46,8 +47,9 @@ class SmappeeEvCard extends HTMLElement {
     })();
     const forConnector = allEntities.filter(e => e.device_id === deviceId);
     const forSite      = allEntities.filter(e => e.device_id === siteDeviceId);
-    const stationDeviceId = allDevices[deviceId]?.via_device_id;
-    const forStation   = stationDeviceId ? allEntities.filter(e => e.device_id === stationDeviceId) : forConnector;
+    // 3-laags: connector → station → site; 2-laags: connector → site (geen tussenstation)
+    const stationDeviceId = (parentId && parentId !== siteDeviceId) ? parentId : null;
+    const forStation   = stationDeviceId ? allEntities.filter(e => e.device_id === stationDeviceId) : forSite;
     const find = (list, k) => (list.find(e => e.entity_id.includes(k) || (e.translation_key && e.translation_key.includes(k))) || {}).entity_id;
     return {
       evse_status:     find(forConnector, "status_current"),
