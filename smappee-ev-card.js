@@ -1,4 +1,4 @@
-const VERSION = "0.0.13";
+const VERSION = "0.0.14";
 
 class SmappeeEvCard extends HTMLElement {
   constructor() {
