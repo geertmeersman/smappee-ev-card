@@ -39,10 +39,11 @@ class SmappeeEvCard extends HTMLElement {
     if (!deviceId || !this._hass) return {};
     const allEntities = Object.values(this._hass.entities || {});
     const allDevices  = this._hass.devices || {};
-    const parentId = allDevices[deviceId]?.via_device_id;
+    const _parentOf = id => allDevices[id]?.via_device_id || allDevices[id]?.parent_device_id;
+    const parentId = _parentOf(deviceId);
     const siteDeviceId = (() => {
       let id = deviceId;
-      while (allDevices[id]?.via_device_id) id = allDevices[id].via_device_id;
+      while (_parentOf(id)) id = _parentOf(id);
       return id;
     })();
     const forConnector = allEntities.filter(e => e.device_id === deviceId);
