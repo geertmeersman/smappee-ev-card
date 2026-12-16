@@ -31,7 +31,7 @@ class SmappeeEvCard extends HTMLElement {
   }
 
   _changed(a, b) {
-    const ids = [...Object.values(this._entities).filter(Boolean), this._config.car_battery_entity].filter(Boolean);
+    const ids = [...Object.values(this._entities).filter(Boolean), this._config.car_battery_entity, "binary_sensor.auto_smappee_service_status_smappee_ev_line"].filter(Boolean);
     return ids.some(id => a.states[id] !== b.states[id]);
   }
 
@@ -75,6 +75,7 @@ class SmappeeEvCard extends HTMLElement {
       house_power:     find(forSite, "house_consumption_power"),
       mqtt_connected:  find(forSite, "mqtt_connected"),
       capacity_power:  find(forSite, "capacity_maximum_power"),
+      service_status:  find(forSite, "service_status_smappee_ev_line") || "binary_sensor.auto_smappee_service_status_smappee_ev_line",
     };
   }
 
@@ -200,6 +201,8 @@ class SmappeeEvCard extends HTMLElement {
       <ha-card>
         <style>
           .card{background:var(--card-background-color);color:var(--primary-text-color);font-family:var(--paper-font-body1_-_font-family);border-radius:var(--ha-card-border-radius,12px);overflow:hidden}
+          .service-alert{display:none;align-items:center;gap:8px;padding:8px 14px;background:rgba(224,92,106,0.15);border-bottom:2px solid var(--error-color,#e05c6a);color:var(--error-color,#e05c6a);font-size:0.85em;font-weight:600;cursor:pointer}
+          .service-alert ha-icon{--mdc-icon-size:18px;flex-shrink:0}
           .header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--divider-color)}
           .header-info{flex:1;min-width:0}
           .header-name{font-size:1em;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -242,6 +245,10 @@ class SmappeeEvCard extends HTMLElement {
           input[type=range]{width:100%;accent-color:var(--primary-color)}
         </style>
         <div class="card">
+          <div class="service-alert" id="service-alert">
+            <ha-icon icon="mdi:alert-circle"></ha-icon>
+            <span id="service-alert-text">Smappee EV Line: probleem gedetecteerd</span>
+          </div>
           <div class="header">
             <div class="ev-icon-wrap clickable" id="ev-icon-wrap">
             <img src="/hacsfiles/smappee-ev-card/icon.png" style="width:28px;height:28px;border-radius:4px" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><ha-icon icon="mdi:ev-station" style="--mdc-icon-size:28px;color:var(--primary-color);display:none"></ha-icon>
@@ -394,6 +401,7 @@ class SmappeeEvCard extends HTMLElement {
         </div>
       </ha-card>`;
 
+    this.querySelector("#service-alert")?.addEventListener("click", () => this._moreInfo(this._entities.service_status));
     this.querySelectorAll(".mode-btn").forEach(btn =>
       btn.addEventListener("click", () => this._setMode(btn.dataset.mode))
     );
@@ -498,6 +506,13 @@ class SmappeeEvCard extends HTMLElement {
     const mqttOn      = this._val(e.mqtt_connected) === "on";
     const isCharging  = evseStatus === "charging";
     const hasCable    = ["charging","cable_connected","charging_finished","suspended_evse"].includes(evseStatus);
+
+    // Service status alert
+    const serviceAlert = this.querySelector("#service-alert");
+    if (serviceAlert) {
+      const serviceOn = this._val(this._entities.service_status) === "on";
+      serviceAlert.style.display = serviceOn ? "flex" : "none";
+    }
 
     // Header
     const nameEl = this.querySelector("#dev-name");
